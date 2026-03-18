@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ARAT评测">
+<meta name="theme-color" content="#0F6E56">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ARAT 居家评测助手</title>
+<style>
+  :root {
+    --teal: #0F6E56;
+    --teal-light: #E1F5EE;
+    --teal-mid: #1D9E75;
+    --teal-pale: #9FE1CB;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --red: #A32D2D;
+    --red-light: #FCEBEB;
+    --green: #3B6D11;
+    --green-light: #EAF3DE;
+    --gray-bg: #F7F6F2;
+    --gray-card: #FFFFFF;
+    --gray-border: #E0DED8;
+    --gray-muted: #888780;
+    --gray-text: #2C2C2A;
+    --font: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: var(--font);
+    background: #1a2e27;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+  .phone {
+    width: 390px;
+    min-height: 844px;
+    background: var(--gray-bg);
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+    border: 8px solid #111;
+  }
+  .screen { display: none; flex-direction: column; height: 100%; min-height: 844px; }
+  .screen.active { display: flex; }
+
+  /* Status bar */
+  .status-bar {
+    background: var(--teal);
+    padding: 14px 24px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .status-bar .time { color: #fff; font-size: 15px; font-weight: 600; }
+  .status-bar .icons { display: flex; gap: 6px; align-items: center; }
+  .status-bar .icons span { color: #fff; font-size: 12px; }
+
+  /* Header */
+  .header {
+    background: var(--teal);
+    padding: 8px 20px 20px;
+    flex-shrink: 0;
+  }
+  .header-row { display: flex; align-items: center; gap: 12px; }
+  .back-btn {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.2);
+    border: none;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .header h1 { color: #fff; font-size: 20px; font-weight: 600; flex: 1; }
+  .header h2 { color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 4px; }
+
+  /* Progress bar */
+  .progress-bar {
+    background: var(--teal);
+    padding: 0 20px 16px;
+    flex-shrink: 0;
+  }
+  .progress-track {
+    background: rgba(255,255,255,0.25);
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    background: #fff;
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    color: rgba(255,255,255,0.7);
+    font-size: 11px;
+  }
+
+  /* Content area */
+  .content { flex: 1; overflow-y: auto; padding: 20px; -webkit-overflow-scrolling: touch; }
+  .content::-webkit-scrollbar { display: none; }
+
+  /* Cards */
+  .card {
+    background: var(--gray-card);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--gray-border);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--gray-text); margin-bottom: 8px; }
+  .card-subtitle { font-size: 12px; color: var(--gray-muted); }
+
+  /* Buttons */
+  .btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: var(--radius-md);
+    border: none;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: var(--font);
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-secondary { background: var(--teal-light); color: var(--teal); }
+  .btn-outline { background: transparent; color: var(--teal); border: 1.5px solid var(--teal); }
+  .btn-danger { background: var(--red-light); color: var(--red); }
+  .btn-sm { padding: 10px 16px; font-size: 14px; border-radius: var(--radius-sm); width: auto; }
+
+  /* Bottom bar */
+  .bottom-bar {
+    padding: 16px 20px 28px;
+    background: var(--gray-card);
+    border-top: 1px solid var(--gray-border);
+    flex-shrink: 0;
+  }
+
+  /* ==== SCREEN 1: WELCOME ==== */
+  .welcome-header {
+    background: linear-gradient(160deg, #0D7A6F 0%, #085041 100%);
+    padding: 40px 24px 32px;
+    flex-shrink: 0;
+  }
+  .app-logo {
+    width: 56px; height: 56px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px;
+    font-size: 28px;
+  }
+  .welcome-header h1 { color: #fff; font-size: 26px; font-weight: 700; }
+  .welcome-header p { color: rgba(255,255,255,0.75); font-size: 14px; margin-top: 6px; }
+
+  .patient-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--gray-card);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--gray-border);
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .patient-item:active { border-color: var(--teal); background: var(--teal-light); }
+  .avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--teal-light);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--teal);
+    flex-shrink: 0;
+  }
+  .patient-info h3 { font-size: 15px; font-weight: 600; color: var(--gray-text); }
+  .patient-info p { font-size: 12px; color: var(--gray-muted); margin-top: 2px; }
+  .patient-arrow { margin-left: auto; color: var(--gray-muted); font-size: 18px; }
+
+  .add-patient {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1.5px dashed var(--gray-border);
+    border-radius: var(--radius-md);
+    color: var(--teal);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .add-patient-icon {
+    width: 36px; height: 36px;
+    background: var(--teal-light);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    color: var(--teal);
+  }
+
+  /* ==== SCREEN 2: PATIENT DETAIL ==== */
+  .patient-card-header {
+    background: var(--teal);
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .patient-card-header .avatar { width: 60px; height: 60px; font-size: 24px; background: rgba(255,255,255,0.2); color: #fff; }
+  .patient-card-header h2 { color: #fff; font-size: 20px; font-weight: 700; }
+  .patient-card-header p { color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 3px; }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-border);
+    font-size: 14px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { color: var(--gray-muted); }
+  .info-value { color: var(--gray-text); font-weight: 500; }
+
+  .session-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-border);
+    cursor: pointer;
+  }
+  .session-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ==== SCREEN 3: CAMERA SETUP ==== */
+  .camera-preview {
+    background: #111;
+    border-radius: var(--radius-md);
+    height: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .camera-preview .cam-icon { font-size: 40px; opacity: 0.5; }
+  .camera-preview p { color: rgba(255,255,255,0.6); font-size: 13px; }
+  .camera-preview.connected { background: #0a1f1a; }
+  .camera-preview.connected .cam-icon { opacity: 0.9; }
+  .camera-preview.connected p { color: rgba(255,255,255,0.9); }
+  .cam-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .cam-badge.ok { background: var(--green-light); color: var(--green); }
+  .cam-badge.warn { background: var(--amber-light); color: var(--amber); }
+  .cam-badge.err { background: var(--red-light); color: var(--red); }
+
+  .check-list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gray-border);
+    font-size: 14px;
+    color: var(--gray-text);
+  }
+  .check-icon { font-size: 18px; flex-shrink: 0; }
+
+  /* ==== SCREEN 4: TEST OVERVIEW ==== */
+  .category-card {
+    background: var(--gray-card);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--gray-border);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .category-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+  }
+  .cat-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .category-header h3 { font-size: 16px; font-weight: 600; color: var(--gray-text); flex: 1; }
+  .category-header .meta { font-size: 12px; color: var(--gray-muted); }
+  .cat-progress {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .test-item-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--gray-border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .test-item-row:active { background: var(--gray-bg); }
+  .item-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .item-name { font-size: 14px; color: var(--gray-text); flex: 1; }
+  .item-score {
+    font-size: 13px;
+    font-weight: 700;
+    width: 28px;
+    text-align: center;
+  }
+  .score-badge {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* ==== SCREEN 5: TEST ITEM ==== */
+  .item-header-info {
+    background: var(--teal);
+    padding: 12px 20px 16px;
+    flex-shrink: 0;
+  }
+  .item-category-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 6px;
+  }
+  .item-header-info h2 { color: #fff; font-size: 20px; font-weight: 700; }
+  .item-header-info p { color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 4px; }
+
+  /* Placement diagram */
+  .placement-diagram {
+    background: #f0ede5;
+    border-radius: var(--radius-md);
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 14px;
+    overflow: hidden;
+    border: 1px solid var(--gray-border);
+  }
+  .table-surface {
+    width: 260px;
+    height: 100px;
+    background: #e8e4d8;
+    border-radius: 8px;
+    border: 2px solid #c8c4b8;
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .object-marker {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .object-circle {
+    border-radius: 50%;
+    border: 2px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .marker-label { font-size: 9px; font-weight: 600; white-space: nowrap; }
+  .arm-outline {
+    position: absolute;
+    bottom: 60px;
+    right: 50px;
+    font-size: 32px;
+    opacity: 0.25;
+  }
+
+  /* Instruction steps */
+  .instruction-step {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--teal-light);
+    color: var(--teal);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-text { font-size: 14px; color: var(--gray-text); line-height: 1.5; }
+
+  /* Attempt timer */
+  .attempt-row {
+    background: var(--gray-card);
+    border: 1.5px solid var(--gray-border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .attempt-row.active { border-color: var(--teal); background: var(--teal-light); }
+  .attempt-row.done { border-color: var(--green); background: var(--green-light); }
+  .attempt-row.skipped { opacity: 0.5; }
+  .attempt-label { font-size: 13px; font-weight: 600; color: var(--gray-muted); flex: 1; }
+  .attempt-row.active .attempt-label { color: var(--teal); }
+  .attempt-row.done .attempt-label { color: var(--green); }
+  .attempt-time {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--gray-text);
+    font-variant-numeric: tabular-nums;
+    min-width: 70px;
+    text-align: right;
+  }
+  .attempt-row.active .attempt-time { color: var(--teal); }
+  .attempt-row.done .attempt-time { color: var(--green); }
+  .timer-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .timer-btn.start { background: var(--teal); color: #fff; }
+  .timer-btn.stop { background: var(--red-light); color: var(--red); }
+  .timer-btn.done-mark { background: var(--green-light); color: var(--green); }
+
+  /* Score selector */
+  .score-selector {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .score-opt {
+    aspect-ratio: 1;
+    border: 2px solid var(--gray-border);
+    border-radius: var(--radius-sm);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--gray-card);
+  }
+  .score-opt .score-num { font-size: 24px; font-weight: 700; color: var(--gray-muted); }
+  .score-opt .score-desc { font-size: 9px; color: var(--gray-muted); text-align: center; margin-top: 2px; line-height: 1.3; }
+  .score-opt:active, .score-opt.selected {
+    border-color: var(--teal);
+    background: var(--teal-light);
+  }
+  .score-opt.selected .score-num { color: var(--teal); }
+  .score-opt.selected .score-desc { color: var(--teal); }
+
+  /* ==== SCREEN 6: SUMMARY ==== */
+  .summary-header {
+    background: linear-gradient(160deg, #0D7A6F 0%, #085041 100%);
+    padding: 32px 24px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .summary-score-circle {
+    width: 110px; height: 110px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    border: 3px solid rgba(255,255,255,0.4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+  .summary-score-circle .big-num { font-size: 36px; font-weight: 700; color: #fff; }
+  .summary-score-circle .denom { font-size: 14px; color: rgba(255,255,255,0.7); }
+  .summary-header h2 { color: #fff; font-size: 18px; font-weight: 600; }
+  .summary-header p { color: rgba(255,255,255,0.75); font-size: 13px; margin-top: 4px; }
+
+  .cat-summary-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-border);
+  }
+  .cat-summary-row:last-child { border-bottom: none; }
+  .cat-bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--gray-border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .cat-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--teal-mid);
+    transition: width 0.8s ease;
+  }
+  .cat-score-text { font-size: 13px; font-weight: 600; color: var(--gray-muted); min-width: 36px; text-align: right; }
+
+  .upload-status {
+    background: var(--teal-light);
+    border: 1px solid var(--teal-pale);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    text-align: center;
+  }
+  .upload-status .upload-icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-status h3 { font-size: 15px; font-weight: 600; color: var(--teal); }
+  .upload-status p { font-size: 12px; color: var(--teal); opacity: 0.8; margin-top: 4px; }
+  .upload-progress-bar {
+    background: rgba(255,255,255,0.6);
+    height: 8px;
+    border-radius: 4px;
+    margin-top: 12px;
+    overflow: hidden;
+  }
+  .upload-progress-fill {
+    background: var(--teal);
+    height: 100%;
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  /* Modal overlay */
+  .modal-overlay {
+    display: none;
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    align-items: flex-end;
+    border-radius: 32px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-sheet {
+    background: var(--gray-card);
+    border-radius: 20px 20px 0 0;
+    padding: 24px 20px;
+    width: 100%;
+    max-height: 70%;
+    overflow-y: auto;
+  }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: var(--gray-border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: #222;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    z-index: 200;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Misc */
+  .section-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+    margin-top: 4px;
+  }
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .divider { height: 1px; background: var(--gray-border); margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="phone" id="app">
+  <div class="toast" id="toast"></div>
+
+  <!-- ===================== SCREEN 1: WELCOME ===================== -->
+  <div class="screen active" id="screen-welcome">
+    <div class="welcome-header">
+      <div class="app-logo">🖐️</div>
+      <h1>ARAT 居家评测</h1>
+      <p>上肢动作研究测试 · 家属引导版</p>
+    </div>
+    <div class="content">
+      <div class="section-label">选择患者</div>
+      <div class="patient-item" onclick="selectPatient('张伟', '左侧偏瘫', '臂展 68cm', '2')">
+        <div class="avatar">张</div>
+        <div class="patient-info">
+          <h3>张 伟</h3>
+          <p>左侧偏瘫 · 上次评测 2天前</p>
+        </div>
+        <span class="patient-arrow">›</span>
+      </div>
+      <div class="patient-item" onclick="selectPatient('李美华', '右侧偏瘫', '臂展 61cm', '1')">
+        <div class="avatar" style="background: #E1F0FA; color: #185FA5;">李</div>
+        <div class="patient-info">
+          <h3>李 美华</h3>
+          <p>右侧偏瘫 · 上次评测 5天前</p>
+        </div>
+        <span class="patient-arrow">›</span>
+      </div>
+      <div class="patient-item" onclick="selectPatient('王建国', '右侧偏瘫', '臂展 74cm', '0')">
+        <div class="avatar" style="background: #FAEEDA; color: #BA7517;">王</div>
+        <div class="patient-info">
+          <h3>王 建国</h3>
+          <p>右侧偏瘫 · 尚未开始评测</p>
+        </div>
+        <span class="patient-arrow">›</span>
+      </div>
+      <div class="add-patient" onclick="showToast('功能开发中，请联系研究员添加新患者')">
+        <div class="add-patient-icon">+</div>
+        添加新患者
+      </div>
+
+      <div class="section-label" style="margin-top: 16px;">使用说明</div>
+      <div class="card">
+        <div style="display: flex; gap: 10px; flex-direction: column;">
+          <div style="display: flex; gap: 10px; align-items: flex-start;">
+            <span style="font-size: 18px; flex-shrink: 0;">📷</span>
+            <div>
+              <div class="card-title" style="margin-bottom: 2px;">首先连接摄像头</div>
+              <p class="card-subtitle">俯视摄像头 + 小米侧视摄像头均需就绪</p>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div style="display: flex; gap: 10px; align-items: flex-start;">
+            <span style="font-size: 18px; flex-shrink: 0;">📐</span>
+            <div>
+              <div class="card-title" style="margin-bottom: 2px;">按提示摆放物品</div>
+              <p class="card-subtitle">App 会显示每项测试的专属摆放图示</p>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div style="display: flex; gap: 10px; align-items: flex-start;">
+            <span style="font-size: 18px; flex-shrink: 0;">⏱️</span>
+            <div>
+              <div class="card-title" style="margin-bottom: 2px;">每项测试3次机会</div>
+              <p class="card-subtitle">点击计时按钮，完成后自动进入下一项</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN 2: PATIENT DETAIL ===================== -->
+  <div class="screen" id="screen-patient">
+    <div class="status-bar"><span class="time">10:24</span><div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="patient-card-header">
+      <div class="avatar" id="pd-avatar">张</div>
+      <div>
+        <h2 id="pd-name">张 伟</h2>
+        <p id="pd-info">左侧偏瘫</p>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="info-row"><span class="info-label">患侧</span><span class="info-value" id="pd-side">左侧</span></div>
+        <div class="info-row"><span class="info-label">臂展</span><span class="info-value" id="pd-arm">68 cm</span></div>
+        <div class="info-row"><span class="info-label">摄像头高度建议</span><span class="info-value">130~135 cm</span></div>
+        <div class="info-row" style="border-bottom: none;"><span class="info-label">角标坐标已存档</span><span style="color: var(--green); font-size: 13px; font-weight: 600;">✓ 已完成标定</span></div>
+      </div>
+
+      <div class="section-label">历史评测记录</div>
+      <div class="card" id="history-card">
+        <div class="session-item">
+          <div class="session-dot" style="background: var(--green);"></div>
+          <div style="flex: 1;">
+            <div style="font-size: 14px; font-weight: 600; color: var(--gray-text);">2025-03-16 · 第 2 次</div>
+            <div style="font-size: 12px; color: var(--gray-muted); margin-top: 2px;">总分 38/57 · 用时 42分钟</div>
+          </div>
+          <span style="font-size: 12px; color: var(--teal);">查看</span>
+        </div>
+        <div class="session-item">
+          <div class="session-dot" style="background: var(--teal-mid);"></div>
+          <div style="flex: 1;">
+            <div style="font-size: 14px; font-weight: 600; color: var(--gray-text);">2025-03-12 · 第 1 次</div>
+            <div style="font-size: 12px; color: var(--gray-muted); margin-top: 2px;">总分 34/57 · 用时 48分钟</div>
+          </div>
+          <span style="font-size: 12px; color: var(--teal);">查看</span>
+        </div>
+        <div id="no-history-row" style="display:none; padding: 12px 0; text-align: center; color: var(--gray-muted); font-size: 13px;">暂无评测记录</div>
+      </div>
+    </div>
+    <div class="bottom-bar" style="display: flex; gap: 10px;">
+      <button class="btn btn-outline btn-sm" style="flex: 0 0 auto;" onclick="goScreen('screen-welcome')">← 返回</button>
+      <button class="btn btn-primary" onclick="goScreen('screen-camera')">开始新评测 →</button>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN 3: CAMERA SETUP ===================== -->
+  <div class="screen" id="screen-camera">
+    <div class="status-bar"><span class="time">10:25</span><div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="header">
+      <div class="header-row">
+        <button class="back-btn" onclick="goScreen('screen-patient')">←</button>
+        <h1>摄像头检查</h1>
+      </div>
+      <h2>开始评测前，请确认双路摄像头均已就绪</h2>
+    </div>
+    <div class="content">
+      <div class="camera-preview connected" id="cam1-preview">
+        <div class="cam-badge ok" id="cam1-badge">已连接</div>
+        <div style="font-size: 48px; opacity: 0.8;">🔭</div>
+        <p style="color: rgba(255,255,255,0.8); font-size: 14px; font-weight: 600;">摄像头 ① 俯视</p>
+        <p style="color: rgba(255,255,255,0.55); font-size: 12px;">1080P · 30fps · 取景正常</p>
+      </div>
+
+      <div class="camera-preview" id="cam2-preview">
+        <div class="cam-badge warn" id="cam2-badge">未连接</div>
+        <div class="cam-icon">📷</div>
+        <p>摄像头 ② 侧视（小米）</p>
+        <p style="font-size: 12px; color: rgba(255,255,255,0.4);">请打开摄像头并连接至同一Wi-Fi</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">摄像头 ② 连接方法</div>
+        <div class="check-list-item"><span class="check-icon">1️⃣</span><span>打开小米摄像头底部电源开关</span></div>
+        <div class="check-list-item"><span class="check-icon">2️⃣</span><span>确认手机与摄像头在同一Wi-Fi网络</span></div>
+        <div class="check-list-item"><span class="check-icon">3️⃣</span><span style="border-bottom: none;">摄像头放于患者患侧斜前方约 50cm 处</span></div>
+      </div>
+
+      <div class="card" id="light-check-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <div class="card-title" style="margin-bottom: 0;">环境光照检测</div>
+          <span class="tag" style="background: var(--amber-light); color: var(--amber);">200 Lux · 偏低</span>
+        </div>
+        <p class="card-subtitle">建议补充台灯或打开窗帘，目标照度 ≥ 200 Lux。低照度会导致视频模糊，影响评分有效性。</p>
+      </div>
+
+      <button class="btn btn-secondary" id="cam2-connect-btn" onclick="connectCam2()" style="margin-bottom: 12px;">🔄 扫描并连接摄像头 ②</button>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-primary" id="start-test-btn" onclick="goScreen('screen-test-overview')">确认就绪，开始评测 →</button>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN 4: TEST OVERVIEW ===================== -->
+  <div class="screen" id="screen-test-overview">
+    <div class="status-bar"><span class="time">10:28</span><div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="header">
+      <div class="header-row">
+        <button class="back-btn" onclick="goScreen('screen-camera')">←</button>
+        <h1>评测项目</h1>
+        <span style="color: rgba(255,255,255,0.8); font-size: 13px;" id="session-timer-label">00:00</span>
+      </div>
+      <h2 id="overview-patient-label">张伟 · 左侧偏瘫 · 第 3 次</h2>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-track"><div class="progress-fill" id="main-progress" style="width: 0%"></div></div>
+      <div class="progress-label"><span id="progress-text">0 / 19 项完成</span><span id="total-score-label">得分: 0/57</span></div>
+    </div>
+    <div class="content" id="test-overview-content">
+      <!-- Dynamically generated categories -->
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-primary" onclick="goScreen('screen-summary')">完成评测，查看结果 →</button>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN 5: TEST ITEM ===================== -->
+  <div class="screen" id="screen-test-item">
+    <div class="status-bar"><span class="time" id="item-clock">10:30</span><div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="item-header-info">
+      <div class="header-row" style="margin-bottom: 8px;">
+        <button class="back-btn" onclick="goScreen('screen-test-overview')">←</button>
+        <span class="item-category-tag" id="item-category-tag">抓握</span>
+        <span style="color: rgba(255,255,255,0.7); font-size: 13px; margin-left: auto;" id="item-nav-label">第 1 / 6 项</span>
+      </div>
+      <h2 id="item-name">木块 10cm</h2>
+      <p id="item-desc">将木块从桌面起始位移动至放置区</p>
+    </div>
+    <div class="content">
+      <!-- Placement diagram -->
+      <div class="placement-diagram" id="placement-diagram">
+        <div class="table-surface"></div>
+        <div class="arm-outline">🤚</div>
+        <!-- markers injected by JS -->
+      </div>
+      <div class="section-label">摆放步骤</div>
+      <div id="item-instructions"></div>
+
+      <div class="section-label" style="margin-top: 16px;">3次尝试计时</div>
+      <div id="attempt-1" class="attempt-row active">
+        <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--teal); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;">1</div>
+        <span class="attempt-label">第 1 次</span>
+        <span class="attempt-time" id="time-1">00:00</span>
+        <button class="timer-btn start" id="timer-btn-1" onclick="toggleTimer(1)">▶</button>
+      </div>
+      <div id="attempt-2" class="attempt-row" style="opacity: 0.4;">
+        <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--gray-border); color: var(--gray-muted); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;">2</div>
+        <span class="attempt-label">第 2 次</span>
+        <span class="attempt-time" id="time-2" style="color: var(--gray-muted);">--:--</span>
+        <button class="timer-btn" style="background: var(--gray-bg); color: var(--gray-muted);" id="timer-btn-2" onclick="toggleTimer(2)" disabled>▶</button>
+      </div>
+      <div id="attempt-3" class="attempt-row" style="opacity: 0.4;">
+        <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--gray-border); color: var(--gray-muted); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;">3</div>
+        <span class="attempt-label">第 3 次</span>
+        <span class="attempt-time" id="time-3" style="color: var(--gray-muted);">--:--</span>
+        <button class="timer-btn" style="background: var(--gray-bg); color: var(--gray-muted);" id="timer-btn-3" onclick="toggleTimer(3)" disabled>▶</button>
+      </div>
+
+      <div class="section-label" style="margin-top: 16px;">本项评分（最佳表现）</div>
+      <div class="score-selector" id="score-selector">
+        <div class="score-opt" onclick="selectScore(0)"><span class="score-num">0</span><span class="score-desc">完全无法完成</span></div>
+        <div class="score-opt" onclick="selectScore(1)"><span class="score-num">1</span><span class="score-desc">部分完成</span></div>
+        <div class="score-opt" onclick="selectScore(2)"><span class="score-num">2</span><span class="score-desc">完成但>5s或需补偿</span></div>
+        <div class="score-opt" onclick="selectScore(3)"><span class="score-num">3</span><span class="score-desc">正常完成 ≤5s</span></div>
+      </div>
+      <div style="margin-bottom: 80px;"></div>
+    </div>
+    <div class="bottom-bar" style="display: flex; gap: 10px; align-items: center;">
+      <button class="btn btn-outline btn-sm" onclick="skipItem()" style="flex: 0 0 auto; white-space: nowrap;">跳过此项</button>
+      <button class="btn btn-primary" id="next-item-btn" onclick="confirmAndNext()" style="flex: 1;">确认得分，下一项 →</button>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN 6: SUMMARY ===================== -->
+  <div class="screen" id="screen-summary">
+    <div class="summary-header">
+      <div class="summary-score-circle">
+        <span class="big-num" id="summary-score">38</span>
+        <span class="denom">/ 57</span>
+      </div>
+      <h2>评测完成 🎉</h2>
+      <p id="summary-patient-info">张伟 · 2025-03-18 · 第 3 次评测</p>
+    </div>
+    <div class="content">
+      <div class="section-label">各类别得分</div>
+      <div class="card">
+        <div class="cat-summary-row">
+          <span style="font-size: 13px; font-weight: 600; min-width: 50px; color: var(--gray-text);">抓握</span>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width: 75%; background: #0F6E56;"></div></div>
+          <span class="cat-score-text">13/18</span>
+        </div>
+        <div class="cat-summary-row">
+          <span style="font-size: 13px; font-weight: 600; min-width: 50px; color: var(--gray-text);">握力</span>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width: 83%; background: #185FA5;"></div></div>
+          <span class="cat-score-text">10/12</span>
+        </div>
+        <div class="cat-summary-row">
+          <span style="font-size: 13px; font-weight: 600; min-width: 50px; color: var(--gray-text);">捏取</span>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width: 61%; background: #3B6D11;"></div></div>
+          <span class="cat-score-text">11/18</span>
+        </div>
+        <div class="cat-summary-row" style="border-bottom: none;">
+          <span style="font-size: 13px; font-weight: 600; min-width: 50px; color: var(--gray-text);">大动作</span>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width: 44%; background: #BA7517;"></div></div>
+          <span class="cat-score-text">4/9</span>
+        </div>
+      </div>
+
+      <div class="section-label">视频文件</div>
+      <div class="card">
+        <div class="info-row"><span class="info-label">摄像头①俯视</span><span class="info-value" style="color: var(--green);">✓ 完整 · 1.8 GB</span></div>
+        <div class="info-row"><span class="info-label">摄像头②侧视</span><span class="info-value" style="color: var(--amber);">⚠ 5段片段</span></div>
+        <div class="info-row" style="border-bottom:none;"><span class="info-label">元数据JSON</span><span class="info-value" style="color: var(--green);">✓ 已生成</span></div>
+      </div>
+
+      <div class="section-label">上传状态</div>
+      <div class="upload-status" id="upload-box">
+        <div class="upload-icon">📤</div>
+        <h3>准备上传至研究服务器</h3>
+        <p>建议在Wi-Fi下上传，预计约 2~5 分钟</p>
+        <div class="upload-progress-bar"><div class="upload-progress-fill" id="upload-fill"></div></div>
+      </div>
+
+      <div style="margin-top: 12px; padding: 12px 16px; background: var(--teal-light); border-radius: var(--radius-sm); border: 1px solid var(--teal-pale);">
+        <p style="font-size: 13px; color: var(--teal);">💡 <strong>提示：</strong>上传完成后请截图凭据发给研究员。如信号不佳可稍后重传，数据已本地保存。</p>
+      </div>
+      <div style="margin-bottom: 24px;"></div>
+    </div>
+    <div class="bottom-bar" style="display: flex; gap: 10px;">
+      <button class="btn btn-outline btn-sm" onclick="goScreen('screen-welcome')" style="flex: 0 0 auto;">回首页</button>
+      <button class="btn btn-primary" id="upload-btn" onclick="startUpload()" style="flex: 1;">开始上传 ↑</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ARAT_ITEMS = [
+  { id: 1, cat: 0, name: '木块 10cm', desc: '抓起 10cm 木块并放入指定位置', time: '≤5秒', place: '起始区正前方 5cm 处', instructions: ['将白色垫布铺平，10cm 木块放于角标前方 5cm 处', '患者前臂放于垫布边缘，肘部屈曲约 90°', '目标放置盒置于木块右侧约 20cm，记录位置照片'], markers: [{x:120,y:80,color:'#0F6E56',bg:'#E1F5EE',label:'木块',size:36}, {x:210,y:90,color:'#185FA5',bg:'#E6F1FB',label:'放置盒',size:30}] },
+  { id: 2, cat: 0, name: '木块 2.5cm', desc: '抓起 2.5cm 小木块并放入指定位置', time: '≤5秒', place: '同起始区', instructions: ['换用 2.5cm 小木块，放于角标前方 5cm 处', '确认木块稳定放置，不倾斜', '提醒患者集中注意力，此项较难'], markers: [{x:130,y:78,color:'#0F6E56',bg:'#E1F5EE',label:'小木块',size:22}, {x:210,y:90,color:'#185FA5',bg:'#E6F1FB',label:'放置盒',size:30}] },
+  { id: 3, cat: 0, name: '木块 5cm', desc: '抓起 5cm 木块并放入指定位置', time: '≤5秒', place: '起始区正前方', instructions: ['将 5cm 木块放于起始区角标处', '放置盒归位，与之前同一位置', '确认俯视摄像头取景包含整个操作区'], markers: [{x:125,y:80,color:'#0F6E56',bg:'#E1F5EE',label:'木块5cm',size:28}, {x:210,y:90,color:'#185FA5',bg:'#E6F1FB',label:'放置盒',size:30}] },
+  { id: 4, cat: 0, name: '木块 7.5cm', desc: '抓起 7.5cm 木块并放入指定位置', time: '≤5秒', place: '起始区正前方', instructions: ['将 7.5cm 木块放于起始区', '放置盒放于指定位置', '提醒患者用整手抓握'], markers: [{x:122,y:78,color:'#0F6E56',bg:'#E1F5EE',label:'木块7.5',size:32}, {x:210,y:90,color:'#185FA5',bg:'#E6F1FB',label:'放置盒',size:30}] },
+  { id: 5, cat: 0, name: '板球', desc: '抓起板球并放入指定位置', time: '≤5秒', place: '起始区正前方', instructions: ['将板球（直径约 7cm）放于起始区中心', '放置盒置于右侧 20cm', '确认球不滚动（可用小支架）'], markers: [{x:130,y:85,color:'#0F6E56',bg:'#E1F5EE',label:'板球',size:32},{x:215,y:88,color:'#185FA5',bg:'#E6F1FB',label:'放置盒',size:30}] },
+  { id: 6, cat: 0, name: '石头', desc: '抓起石头并放入指定位置', time: '≤5秒', place: '起始区正前方', instructions: ['将石头（约 200g）放于起始区', '放置区同前', '注意患者力量是否足够抬起石头'], markers: [{x:128,y:83,color:'#3B6D11',bg:'#EAF3DE',label:'石头',size:30},{x:213,y:88,color:'#185FA5',bg:'#E6F1FB',label:'放置盒',size:30}] },
+  { id: 7, cat: 1, name: '倒水', desc: '将水从一个水杯倒入另一个', time: '≤5秒', place: '左右各放一个水杯', instructions: ['装水杯（约 1/3 满）放于患者患侧，空杯放于对侧', '两杯间距约 20cm，均在角标范围内', '操作完毕后将水倒回、复位'], markers: [{x:100,y:82,color:'#185FA5',bg:'#E6F1FB',label:'装水杯',size:28},{x:180,y:82,color:'#E1F5EE',color2:'#0F6E56',bg:'#E1F5EE',label:'空杯',size:28}] },
+  { id: 8, cat: 1, name: '管子（宽）', desc: '将宽管子从桩上取下并套入目标桩', time: '≤5秒', place: '左右各放一根桩', instructions: ['宽管（内径约 3.5cm）套在左侧桩上', '目标桩置于右侧 20cm', '确保两桩均已固定，不会倒'], markers: [{x:105,y:80,color:'#BA7517',bg:'#FAEEDA',label:'起始桩',size:20},{x:190,y:80,color:'#3B6D11',bg:'#EAF3DE',label:'目标桩',size:20}] },
+  { id: 9, cat: 1, name: '管子（窄）', desc: '将窄管子从桩上取下并套入目标桩', time: '≤5秒', place: '同上，换用窄管', instructions: ['换用窄管（内径约 1.5cm）', '套于左侧桩上，目标桩不动', '此项需精细控制，可适当鼓励患者'], markers: [{x:105,y:80,color:'#BA7517',bg:'#FAEEDA',label:'起始桩',size:16},{x:190,y:80,color:'#3B6D11',bg:'#EAF3DE',label:'目标桩',size:16}] },
+  { id: 10, cat: 1, name: '垫圈套螺栓', desc: '将垫圈套在螺栓上', time: '≤5秒', place: '螺栓固定于桌面，垫圈置于前方', instructions: ['将固定螺栓板放于起始区', '垫圈放于螺栓前方约 5cm', '螺栓高度约 5cm，确保稳固'], markers: [{x:140,y:75,color:'#444441',bg:'#F1EFE8',label:'螺栓',size:14},{x:155,y:90,color:'#BA7517',bg:'#FAEEDA',label:'垫圈',size:18}] },
+  { id: 11, cat: 2, name: '弹珠（环）', desc: '用手指夹持弹珠放入容器', time: '≤5秒', place: '弹珠与容器排列', instructions: ['将弹珠（直径约 1.6cm）放于起始区', '接收容器放于右侧 15cm', '提醒患者使用拇食中三指'], markers: [{x:130,y:85,color:'#A32D2D',bg:'#FCEBEB',label:'弹珠',size:14},{x:200,y:82,color:'#185FA5',bg:'#E6F1FB',label:'容器',size:24}] },
+  { id: 12, cat: 2, name: '弹珠（直接捏）', desc: '直接捏起弹珠放入容器', time: '≤5秒', place: '同上', instructions: ['弹珠归位', '引导患者用拇食二指直接捏取', '动作尽量流畅'], markers: [{x:130,y:85,color:'#A32D2D',bg:'#FCEBEB',label:'弹珠',size:14},{x:200,y:82,color:'#185FA5',bg:'#E6F1FB',label:'容器',size:24}] },
+  { id: 13, cat: 2, name: '弹珠（指尖）', desc: '指尖捏弹珠放入容器', time: '≤5秒', place: '同上', instructions: ['弹珠归位', '引导患者用指尖精确捏取', '这是弹珠类中最难的项目'], markers: [{x:130,y:85,color:'#A32D2D',bg:'#FCEBEB',label:'弹珠',size:14},{x:200,y:82,color:'#185FA5',bg:'#E6F1FB',label:'容器',size:24}] },
+  { id: 14, cat: 2, name: '钢珠（环）', desc: '用手指夹持钢珠放入容器', time: '≤5秒', place: '钢珠与容器', instructions: ['换用钢珠（直径约 0.6cm）', '容器位置不变', '提醒患者稳住手部'], markers: [{x:132,y:86,color:'#5F5E5A',bg:'#F1EFE8',label:'钢珠',size:10},{x:200,y:82,color:'#185FA5',bg:'#E6F1FB',label:'容器',size:24}] },
+  { id: 15, cat: 2, name: '钢珠（直接捏）', desc: '直接捏起钢珠放入容器', time: '≤5秒', place: '同上', instructions: ['钢珠归位', '引导患者用拇食指捏取', '注意患者不要用手掌扫取'], markers: [{x:132,y:86,color:'#5F5E5A',bg:'#F1EFE8',label:'钢珠',size:10},{x:200,y:82,color:'#185FA5',bg:'#E6F1FB',label:'容器',size:24}] },
+  { id: 16, cat: 2, name: '钢珠（指尖）', desc: '指尖捏钢珠放入容器', time: '≤5秒', place: '同上', instructions: ['钢珠归位', '引导患者用指尖精确捏取', '这是整个测试中最精细的动作'], markers: [{x:132,y:86,color:'#5F5E5A',bg:'#F1EFE8',label:'钢珠',size:10},{x:200,y:82,color:'#185FA5',bg:'#E6F1FB',label:'容器',size:24}] },
+  { id: 17, cat: 3, name: '手放头后', desc: '将患侧手放到头部后方', time: '≤5秒', place: '无需桌面物品', instructions: ['清空桌面，患者保持端坐位', '引导患者将患手举起绕至头后', '记录动作完成程度和时间'], markers: [] },
+  { id: 18, cat: 3, name: '手放头顶', desc: '将患侧手放到头顶', time: '≤5秒', place: '无需桌面物品', instructions: ['患者保持端坐位', '引导患者将患手举起放于头顶', '注意观察代偿动作'], markers: [] },
+  { id: 19, cat: 3, name: '触嘴', desc: '患侧手触碰嘴巴', time: '≤5秒', place: '无需桌面物品', instructions: ['患者保持端坐位', '引导患者用患手触碰嘴巴', '手背或手掌触碰均可计分'], markers: [] },
+];
+
+const CATEGORIES = [
+  { name: '抓握 Grasp', icon: '✊', color: '#0F6E56', bg: '#E1F5EE', items: [0,1,2,3,4,5] },
+  { name: '握力 Grip', icon: '🤜', color: '#185FA5', bg: '#E6F1FB', items: [6,7,8,9] },
+  { name: '捏取 Pinch', icon: '🤏', color: '#3B6D11', bg: '#EAF3DE', items: [10,11,12,13,14,15] },
+  { name: '大动作 Gross', icon: '💪', color: '#BA7517', bg: '#FAEEDA', items: [16,17,18] },
+];
+const MAX_SCORES = [18,12,18,9];
+
+let state = {
+  currentPatient: null,
+  scores: Array(19).fill(null),
+  skipped: Array(19).fill(false),
+  currentItemIdx: 0,
+  timers: [null, null, null],
+  timerValues: [0, 0, 0],
+  timerRunning: [false, false, false],
+  attemptsDone: [false, false, false],
+  sessionStart: Date.now(),
+  sessionTimerInterval: null,
+  selectedScore: null,
+};
+
+function goScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'screen-test-overview') {
+    renderTestOverview();
+    startSessionTimer();
+  }
+  if (id === 'screen-summary') renderSummary();
+}
+
+function selectPatient(name, cond, arm, sessions) {
+  state.currentPatient = { name, cond, arm, sessions: parseInt(sessions) };
+  state.scores = Array(19).fill(null);
+  state.skipped = Array(19).fill(false);
+  document.getElementById('pd-name').textContent = name;
+  document.getElementById('pd-info').textContent = cond;
+  document.getElementById('pd-avatar').textContent = name[0];
+  document.getElementById('pd-side').textContent = cond.includes('左') ? '左侧' : '右侧';
+  document.getElementById('pd-arm').textContent = arm;
+  const histCard = document.getElementById('history-card');
+  const noHist = document.getElementById('no-history-row');
+  if (parseInt(sessions) === 0) {
+    histCard.querySelectorAll('.session-item').forEach(el => el.style.display = 'none');
+    noHist.style.display = 'block';
+  } else {
+    histCard.querySelectorAll('.session-item').forEach(el => el.style.display = 'flex');
+    noHist.style.display = 'none';
+  }
+  goScreen('screen-patient');
+}
+
+let cam2Connected = false;
+function connectCam2() {
+  const btn = document.getElementById('cam2-connect-btn');
+  btn.textContent = '🔄 正在扫描...';
+  btn.disabled = true;
+  setTimeout(() => {
+    cam2Connected = true;
+    const preview = document.getElementById('cam2-preview');
+    preview.classList.add('connected');
+    preview.innerHTML = '<div class="cam-badge ok">已连接</div><div style="font-size:48px;opacity:0.8">📷</div><p style="color:rgba(255,255,255,0.8);font-size:14px;font-weight:600">摄像头 ② 侧视（小米）</p><p style="color:rgba(255,255,255,0.55);font-size:12px">1080P · 25fps · 取景正常</p>';
+    document.getElementById('light-check-card').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div class="card-title" style="margin-bottom:0">环境光照检测</div><span class="tag" style="background:var(--green-light);color:var(--green)">248 Lux ✓</span></div><p class="card-subtitle">光照充足，拍摄条件良好。</p>';
+    btn.textContent = '✅ 双路摄像头就绪';
+    btn.style.background = 'var(--green-light)';
+    btn.style.color = 'var(--green)';
+    showToast('摄像头 ② 连接成功！');
+  }, 2000);
+}
+
+function renderTestOverview() {
+  const container = document.getElementById('test-overview-content');
+  const p = state.currentPatient;
+  if (p) {
+    document.getElementById('overview-patient-label').textContent = `${p.name} · ${p.cond} · 第 ${p.sessions + 1} 次`;
+  }
+  let html = '';
+  CATEGORIES.forEach((cat, ci) => {
+    const scores = cat.items.map(i => state.scores[i]);
+    const done = scores.filter(s => s !== null).length;
+    const total = cat.items.length;
+    const sumScore = scores.reduce((a,b) => a + (b||0), 0);
+    html += `<div class="category-card">
+      <div class="category-header" onclick="toggleCat(${ci})">
+        <div class="cat-icon" style="background:${cat.bg}">${cat.icon}</div>
+        <div style="flex:1">
+          <h3>${cat.name}</h3>
+          <span class="meta">${total} 项 · 最高 ${MAX_SCORES[ci]} 分</span>
+        </div>
+        <span class="cat-progress" style="background:${cat.bg};color:${cat.color}">${done}/${total}</span>
+      </div>
+      <div id="cat-items-${ci}">`;
+    cat.items.forEach((itemIdx, ii) => {
+      const item = ARAT_ITEMS[itemIdx];
+      const score = state.scores[itemIdx];
+      const isDone = score !== null;
+      const isSkipped = state.skipped[itemIdx];
+      let numBg = isDone ? cat.color : '#E0DED8';
+      let numColor = isDone ? '#fff' : '#888';
+      let badge = isDone ? `<div class="score-badge" style="background:${cat.bg};color:${cat.color}">${score}</div>` :
+                  isSkipped ? `<div class="score-badge" style="background:#F1EFE8;color:#888">—</div>` :
+                  `<div class="score-badge" style="background:#F1EFE8;color:#888">·</div>`;
+      html += `<div class="test-item-row" onclick="openItem(${itemIdx})">
+        <div class="item-num" style="background:${numBg};color:${numColor}">${ii+1}</div>
+        <span class="item-name">${item.name}</span>
+        ${badge}
+      </div>`;
+    });
+    html += `</div></div>`;
+  });
+  container.innerHTML = html;
+  updateProgress();
+}
+
+function toggleCat(ci) { /* items always visible */ }
+
+function updateProgress() {
+  const done = state.scores.filter(s => s !== null).length;
+  const total = 19;
+  const totalScore = state.scores.reduce((a,b) => a + (b||0), 0);
+  document.getElementById('main-progress').style.width = (done/total*100) + '%';
+  document.getElementById('progress-text').textContent = `${done} / ${total} 项完成`;
+  document.getElementById('total-score-label').textContent = `得分: ${totalScore}/57`;
+}
+
+function openItem(idx) {
+  state.currentItemIdx = idx;
+  state.timers = [null, null, null];
+  state.timerValues = [0, 0, 0];
+  state.timerRunning = [false, false, false];
+  state.attemptsDone = [false, false, false];
+  state.selectedScore = state.scores[idx];
+  const item = ARAT_ITEMS[idx];
+  const cat = CATEGORIES[item.cat];
+  const catPos = cat.items.indexOf(idx);
+  document.getElementById('item-category-tag').textContent = cat.name.split(' ')[0];
+  document.getElementById('item-category-tag').style.background = cat.bg.replace(')',',0.4)').replace('rgb','rgba') || 'rgba(255,255,255,0.2)';
+  document.getElementById('item-nav-label').textContent = `第 ${catPos+1} / ${cat.items.length} 项`;
+  document.getElementById('item-name').textContent = item.name;
+  document.getElementById('item-desc').textContent = item.desc;
+  renderPlacementDiagram(item);
+  renderInstructions(item);
+  resetTimerUI();
+  renderScoreSelector(state.selectedScore);
+  goScreen('screen-test-item');
+}
+
+function renderPlacementDiagram(item) {
+  const d = document.getElementById('placement-diagram');
+  if (item.markers.length === 0) {
+    d.innerHTML = '<div style="text-align:center;color:#888"><div style="font-size:40px;margin-bottom:8px">🧍</div><div style="font-size:13px">此项无需桌面物品<br>患者端坐位即可</div></div>';
+    return;
+  }
+  let html = '<div class="table-surface"></div><div class="arm-outline">🤚</div>';
+  item.markers.forEach(m => {
+    html += `<div class="object-marker" style="left:${m.x}px;bottom:${m.y}px">
+      <div class="object-circle" style="width:${m.size}px;height:${m.size}px;border-color:${m.color};background:${m.bg};color:${m.color}">${m.label[0]}</div>
+      <span class="marker-label" style="color:${m.color}">${m.label}</span>
+    </div>`;
+  });
+  // Distance arrows
+  html += `<div style="position:absolute;bottom:50px;left:50%;transform:translateX(-50%);font-size:10px;color:#888;white-space:nowrap">← 操作区 260mm →</div>`;
+  d.innerHTML = html;
+}
+
+function renderInstructions(item) {
+  const c = document.getElementById('item-instructions');
+  c.innerHTML = item.instructions.map((inst, i) =>
+    `<div class="instruction-step"><div class="step-num">${i+1}</div><div class="step-text">${inst}</div></div>`
+  ).join('');
+}
+
+function resetTimerUI() {
+  for (let i = 1; i <= 3; i++) {
+    const row = document.getElementById(`attempt-${i}`);
+    const timeEl = document.getElementById(`time-${i}`);
+    const btn = document.getElementById(`timer-btn-${i}`);
+    row.className = 'attempt-row' + (i === 1 ? ' active' : '');
+    if (i !== 1) row.style.opacity = '0.4';
+    else row.style.opacity = '1';
+    timeEl.textContent = i === 1 ? '00:00' : '--:--';
+    timeEl.style.color = i === 1 ? 'var(--teal)' : 'var(--gray-muted)';
+    btn.className = 'timer-btn' + (i === 1 ? ' start' : '');
+    btn.style.background = i === 1 ? 'var(--teal)' : 'var(--gray-bg)';
+    btn.style.color = i === 1 ? '#fff' : 'var(--gray-muted)';
+    btn.innerHTML = '▶';
+    btn.disabled = i !== 1;
+  }
+}
+
+function toggleTimer(n) {
+  const idx = n - 1;
+  if (state.attemptsDone[idx]) return;
+  if (state.timerRunning[idx]) {
+    // Stop timer
+    clearInterval(state.timers[idx]);
+    state.timerRunning[idx] = false;
+    state.attemptsDone[idx] = true;
+    const row = document.getElementById(`attempt-${n}`);
+    row.className = 'attempt-row done';
+    const btn = document.getElementById(`timer-btn-${n}`);
+    btn.className = 'timer-btn done-mark';
+    btn.innerHTML = '✓';
+    btn.disabled = true;
+    // Activate next
+    if (n < 3) {
+      const nextRow = document.getElementById(`attempt-${n+1}`);
+      const nextBtn = document.getElementById(`timer-btn-${n+1}`);
+      const nextTime = document.getElementById(`time-${n+1}`);
+      nextRow.className = 'attempt-row active';
+      nextRow.style.opacity = '1';
+      nextTime.textContent = '00:00';
+      nextTime.style.color = 'var(--teal)';
+      nextBtn.className = 'timer-btn start';
+      nextBtn.style.background = 'var(--teal)';
+      nextBtn.style.color = '#fff';
+      nextBtn.disabled = false;
+    }
+    autoSuggestScore();
+  } else {
+    // Start timer
+    state.timerValues[idx] = 0;
+    state.timerRunning[idx] = true;
+    const row = document.getElementById(`attempt-${n}`);
+    row.className = 'attempt-row active';
+    const btn = document.getElementById(`timer-btn-${n}`);
+    btn.className = 'timer-btn stop';
+    btn.innerHTML = '⏹';
+    const timeEl = document.getElementById(`time-${n}`);
+    state.timers[idx] = setInterval(() => {
+      state.timerValues[idx]++;
+      const s = state.timerValues[idx];
+      timeEl.textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+    }, 1000);
+  }
+}
+
+function autoSuggestScore() {
+  const bestTime = Math.min(...state.timerValues.filter((_,i) => state.attemptsDone[i]));
+  let suggested = 0;
+  if (bestTime > 0 && bestTime <= 5) suggested = 3;
+  else if (bestTime > 5 && bestTime <= 15) suggested = 2;
+  else if (bestTime > 15) suggested = 1;
+  renderScoreSelector(suggested);
+  state.selectedScore = suggested;
+}
+
+function renderScoreSelector(selected) {
+  document.querySelectorAll('.score-opt').forEach((el, i) => {
+    el.classList.toggle('selected', i === selected);
+  });
+}
+
+function selectScore(s) {
+  state.selectedScore = s;
+  renderScoreSelector(s);
+}
+
+function confirmAndNext() {
+  if (state.selectedScore === null) { showToast('请先选择本项得分'); return; }
+  state.scores[state.currentItemIdx] = state.selectedScore;
+  stopAllTimers();
+  goScreen('screen-test-overview');
+}
+
+function skipItem() {
+  state.skipped[state.currentItemIdx] = true;
+  state.scores[state.currentItemIdx] = 0;
+  stopAllTimers();
+  goScreen('screen-test-overview');
+}
+
+function stopAllTimers() {
+  state.timers.forEach(t => t && clearInterval(t));
+}
+
+function startSessionTimer() {
+  if (state.sessionTimerInterval) return;
+  const start = Date.now();
+  state.sessionTimerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - start) / 1000);
+    const m = Math.floor(elapsed / 60);
+    const s = elapsed % 60;
+    const el = document.getElementById('session-timer-label');
+    if (el) el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }, 1000);
+}
+
+function renderSummary() {
+  const totalScore = state.scores.reduce((a,b) => a+(b||0), 0);
+  document.getElementById('summary-score').textContent = totalScore;
+  const p = state.currentPatient;
+  const today = new Date().toISOString().split('T')[0];
+  if (p) document.getElementById('summary-patient-info').textContent = `${p.name} · ${today} · 第 ${p.sessions+1} 次评测`;
+}
+
+let uploadInterval = null;
+function startUpload() {
+  const btn = document.getElementById('upload-btn');
+  btn.disabled = true;
+  btn.textContent = '上传中...';
+  const fill = document.getElementById('upload-fill');
+  const box = document.getElementById('upload-box');
+  let pct = 0;
+  uploadInterval = setInterval(() => {
+    pct += Math.random() * 8 + 2;
+    if (pct >= 100) {
+      pct = 100;
+      clearInterval(uploadInterval);
+      fill.style.width = '100%';
+      box.innerHTML = '<div class="upload-icon">✅</div><h3 style="color:var(--green)">上传成功！</h3><p style="color:var(--green)">请截图此页面发给研究员确认</p><p style="font-size:11px;color:var(--green);margin-top:6px;opacity:0.8">文件ID: ARAT_ZW_20250318_003</p>';
+      btn.textContent = '✓ 已上传';
+      btn.style.background = 'var(--green-light)';
+      btn.style.color = 'var(--green)';
+      showToast('视频数据上传成功！');
+      return;
+    }
+    fill.style.width = pct.toFixed(0) + '%';
+    box.querySelector('h3').textContent = `上传中... ${pct.toFixed(0)}%`;
+  }, 300);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Clock
+setInterval(() => {
+  const now = new Date();
+  const t = `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  document.querySelectorAll('.time').forEach(el => el.textContent = t);
+}, 5000);
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("service-worker.js")}</script>
+</body>
+</html>
